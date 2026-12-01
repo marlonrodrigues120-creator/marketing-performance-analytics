@@ -4,12 +4,13 @@ import clsx from 'clsx'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, User, UserRound } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { normEmail, passwordIssues, requestReset, resetPassword, validEmail } from '../store/auth'
+import { callN8n } from '../automation/n8n'
 import { Logo } from '../components/Logo'
 
 type Mode = 'login' | 'signup' | 'forgot' | 'reset'
 
 export default function Login() {
-  const { user, login, signup, enterAsVisitor } = useStore()
+  const { user, login, signup, enterAsVisitor, settings } = useStore()
   const nav = useNavigate()
   const loc = useLocation() as { state?: { from?: string }; search?: string }
   const [mode, setMode] = useState<Mode>(() => (new URLSearchParams(loc.search ?? '').get('mode') === 'signup' ? 'signup' : 'login'))
@@ -52,9 +53,19 @@ export default function Login() {
         else nav('/', { replace: true })
       } else if (mode === 'forgot') {
         const c = requestReset(email)
-        setShownCode(c)
+        if (!c) {
+          setError('Não há conta com este e-mail neste navegador. As contas ficam salvas no navegador em que foram criadas: use o mesmo navegador ou crie uma conta aqui.')
+          return
+        }
+        const n8n = settings.integrations
+        let sent = false
+        if (n8n.n8nConnected && n8n.n8nUrl && n8n.n8nToken) {
+          const r = await callN8n({ url: n8n.n8nUrl, token: n8n.n8nToken }, { action: 'send_email', to: normEmail(email), subject: `Seu código: ${c} — Marketing Performance`, body: `Seu código para redefinir a senha é ${c}.\n\nEle vale por 15 minutos. Se você não pediu a redefinição, ignore este e-mail.` })
+          sent = r.ok
+        }
+        setShownCode(sent ? null : c)
         setMode('reset')
-        setInfo(c ? null : 'Se existir uma conta com este e-mail, o código de redefinição é enviado para ele.')
+        setInfo(sent ? `Enviamos um código de 6 dígitos para ${normEmail(email)}. Confira também o spam.` : null)
       } else {
         await resetPassword(email, code, password)
         setInfo('Senha redefinida. Entre com a nova senha.')
@@ -80,7 +91,7 @@ export default function Login() {
     login: 'Acompanhe investimento, retorno e funil das suas campanhas.',
     signup: 'Leva menos de um minuto. Seus dados ficam salvos neste navegador.',
     forgot: 'Informe o e-mail da conta para receber um código de 6 dígitos.',
-    reset: `Digite o código enviado para ${normEmail(email)} e a nova senha.`,
+    reset: shownCode ? "Use o código abaixo e defina a nova senha." : `Digite o código enviado para ${normEmail(email)} e a nova senha.`,
   }[mode]
 
   return (
@@ -142,7 +153,7 @@ export default function Login() {
                 {shownCode && (
                   <div className="rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-sm text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100">
                     Seu código: <span className="ml-1 text-lg font-semibold tracking-[0.2em] tabular">{shownCode}</span>
-                    <p className="mt-1 text-xs opacity-80">Esta versão roda sem servidor de e-mail, então o código aparece aqui. Com o backend, ele chega por e-mail.</p>
+                    <p className="mt-1 text-xs opacity-80">O envio por e-mail não está disponível neste navegador (conecte o n8n em Configurações → Integrações), então o código aparece aqui.</p>
                   </div>
                 )}
                 <Input icon={<KeyRound size={16} />} label="Código de 6 dígitos" value={code} onChange={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" />
