@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, User, UserRound } from 'lucide-react'
+import { ArrowLeft, BellRing, Eye, EyeOff, KeyRound, Lock, Mail, User, UserRound } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { normEmail, passwordIssues, requestReset, resetPassword, validEmail } from '../store/auth'
 import { callN8n } from '../automation/n8n'
@@ -101,23 +101,10 @@ export default function Login() {
           <Logo />
           <span className="text-[15px] font-semibold tracking-tight">Marketing Performance</span>
         </div>
-        <div className="my-auto max-w-xl">
-          <h2 className="text-[2.75rem] font-semibold leading-[1.08] tracking-[-0.03em]">Descubra quais campanhas dão lucro e quais só consomem verba.</h2>
-          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-slate-300">Investimento, receita, CAC, ROAS e ROI de todos os canais em um só painel, com alertas automáticos quando algo sai da meta.</p>
-          <div className="mt-10 grid max-w-md grid-cols-3 gap-3">
-            {[
-              ['ROAS', '3,86x', '+12%'],
-              ['CAC', 'R$ 150', '−8%'],
-              ['ROI', '80%', '+5 p.p.'],
-            ].map(([l, v, dlt]) => (
-              <div key={l} className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
-                <div className="text-xs text-slate-400">{l}</div>
-                <div className="mt-1 text-xl font-semibold tabular">{v}</div>
-                <div className="mt-0.5 text-xs text-emerald-300">{dlt}</div>
-              </div>
-            ))}
-          </div>
-          <MiniBars />
+        <div className="my-auto max-w-[580px]">
+          <h2 className="text-[2.15rem] font-semibold leading-[1.15] tracking-[-0.025em]">Cada real investido em marketing,<br /> acompanhado até o lucro.</h2>
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-400">Campanhas, canais e funil em um só lugar, com alertas no seu e-mail quando algo sai da meta.</p>
+          <ProductPreview />
         </div>
       </aside>
 
@@ -205,11 +192,61 @@ export default function Login() {
   )
 }
 
-function MiniBars() {
-  const v = [38, 44, 41, 52, 48, 57, 63, 59, 68, 74, 71, 82]
+function ProductPreview() {
+  // curvas ilustrativas de receita e investimento
+  const rev = [42, 48, 44, 55, 52, 61, 58, 66, 63, 72, 70, 80]
+  const inv = [30, 31, 30, 33, 32, 34, 33, 35, 34, 36, 35, 37]
+  const W = 440
+  const H = 120
+  const pt = (v: number[], i: number) => `${(i / (v.length - 1)) * W},${H - (v[i] / 90) * H}`
+  const line = (v: number[]) => v.map((_, i) => `${i ? 'L' : 'M'}${pt(v, i)}`).join(' ')
+  const channels = [
+    { n: 'Google Ads', r: '3,29x', w: 66, c: '#3b5bfd' },
+    { n: 'Meta Ads', r: '3,30x', w: 66, c: '#eb6834' },
+    { n: 'LinkedIn Ads', r: '4,25x', w: 85, c: '#1baf7a' },
+  ]
   return (
-    <div className="mt-3 flex h-20 max-w-md items-end gap-1.5 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10" aria-hidden="true">
-      {v.map((h, i) => <div key={i} className="flex-1 rounded-t-[5px]" style={{ height: `${h}%`, background: i === v.length - 1 ? '#6c82fe' : 'rgba(255,255,255,0.12)' }} />)}
+    <div className="relative mb-20 mt-10" aria-hidden="true">
+      <div className="rounded-2xl bg-white/[0.05] p-5 ring-1 ring-white/10">
+        <div className="flex items-baseline justify-between">
+          <div>
+            <div className="text-xs text-slate-400">Receita · últimos 30 dias</div>
+            <div className="mt-1 text-2xl font-semibold tabular">R$ 1,21 mi</div>
+          </div>
+          <div className="flex gap-3 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-brand-400" />Receita</span>
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-slate-500" />Investimento</span>
+          </div>
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-28 w-full" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="lg-rev" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6c82fe" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#6c82fe" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={`${line(rev)} L${W},${H} L0,${H} Z`} fill="url(#lg-rev)" />
+          <path d={line(rev)} fill="none" stroke="#6c82fe" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path d={line(inv)} fill="none" stroke="#64748b" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
+          {channels.map((c) => (
+            <div key={c.n} className="flex items-center gap-3 text-sm">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c.c }} />
+              <span className="w-28 text-slate-300">{c.n}</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${c.w}%`, background: c.c }} /></span>
+              <span className="w-14 text-right tabular text-slate-300">{c.r}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="absolute -bottom-20 right-8 flex max-w-[300px] items-start gap-3 rounded-xl bg-white p-3.5 text-slate-900 shadow-2xl">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-50 text-bad"><BellRing size={15} /></span>
+        <div className="text-xs leading-snug">
+          <div className="font-semibold">CAC acima do limite</div>
+          <div className="mt-0.5 text-slate-500">Google Search chegou a R$ 430. Aviso enviado por e-mail.</div>
+        </div>
+      </div>
     </div>
   )
 }
