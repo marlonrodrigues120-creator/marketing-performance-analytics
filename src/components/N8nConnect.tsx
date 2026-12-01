@@ -90,7 +90,7 @@ export function N8nConnect() {
             </ol>
           </Step>
           <Step n={3} title="Cole a URL de produção do webhook" done={i.n8nConnected}>
-            <p>No nó <b>Recebe ação do app</b>, aba <b>Production URL</b>. Ela termina em <code>/webhook/mpa-acoes</code>.</p>
+            <p>Abra o nó <b>Recebe ação do app</b> e copie a <b>Production URL</b> (começa com https:// e contém <code>/webhook/</code>).</p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="URL de produção do webhook" />
               <button type="button" className="btn-primary shrink-0" onClick={ping} disabled={busy !== null || !url.trim()}>{busy === 'ping' ? <Loader2 size={14} className="animate-spin" /> : <Plug size={14} />} Testar conexão</button>
