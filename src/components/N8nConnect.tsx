@@ -60,16 +60,6 @@ export function N8nConnect() {
     toast.success('n8n desconectado. As automações voltam a só registrar os envios.')
   }
 
-  const Step = ({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) => (
-    <li className="flex gap-3">
-      <span className={clsx('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold', done ? 'bg-good text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{done ? <CheckCircle2 size={14} /> : n}</span>
-      <div className="min-w-0 flex-1 pb-1">
-        <div className="text-sm font-medium">{title}</div>
-        <div className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{children}</div>
-      </div>
-    </li>
-  )
-
   return (
     <Card className="lg:col-span-2" title={<span className="flex items-center gap-2"><Plug size={15} /> n8n</span>} subtitle="Conecte o seu n8n para que as automações enviem e-mails, mensagens no Slack e webhooks de verdade" actions={i.n8nConnected ? <Badge tone="green">Conectado</Badge> : <Badge tone="amber">Não conectado</Badge>}>
       <fieldset disabled={!editable}>
@@ -109,5 +99,17 @@ export function N8nConnect() {
         <p className="mt-4 text-xs text-slate-500">A URL e o token ficam salvos apenas neste navegador. As credenciais do Gmail e do Slack ficam no seu n8n, nunca no app.</p>
       </fieldset>
     </Card>
+  )
+}
+
+function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className={clsx('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold', done ? 'bg-good text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{done ? <CheckCircle2 size={14} /> : n}</span>
+      <div className="min-w-0 flex-1 pb-1">
+        <div className="text-sm font-medium">{title}</div>
+        <div className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{children}</div>
+      </div>
+    </li>
   )
 }
