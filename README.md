@@ -112,6 +112,14 @@ npm test           # testes de fórmulas, consistência dos dados e automação
 npm run build
 ```
 
+**Conectar o n8n direto pelo site (sem backend)**
+
+1. Em **Configurações → Integrações**, baixe o workflow de ações (vem com um token exclusivo).
+2. No n8n (Cloud ou self-hosted), importe o arquivo, conecte a credencial do Gmail no nó *Enviar e-mail (Gmail)* e ative o workflow.
+3. Cole a *Production URL* do webhook no app, teste a conexão e envie um e-mail de teste.
+
+A partir daí, as ações *Enviar e-mail* e *Enviar para webhook* das automações são executadas pelo n8n. O workflow valida o token, aceita chamadas apenas da origem do site (CORS) e responde com o status de cada envio, que aparece no histórico de execuções. Endereços de exemplo dos modelos (`@empresa.com`) nunca são disparados.
+
 **Ambiente completo**
 
 ```bash

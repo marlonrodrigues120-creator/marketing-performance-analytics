@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { Activity, CheckCircle2, Eye, History, Loader2, Pause, Pencil, Play, Plug, Plus, Sparkles, Trash2, Workflow as WfIcon, XCircle } from 'lucide-react'
@@ -19,6 +19,13 @@ export default function Automation() {
   const [details, setDetails] = useState<Workflow | null>(null)
   const [toDelete, setToDelete] = useState<Workflow | null>(null)
   const [statusF, setStatusF] = useState<'all' | Execution['status']>('all')
+  const [wfF, setWfF] = useState<'all' | 'active' | 'paused'>('all')
+  const listRef = useRef<HTMLDivElement>(null)
+  const focus = (t: typeof tab, f?: () => void) => {
+    setTab(t)
+    f?.()
+    setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
+  }
 
   const stats = useMemo(() => {
     const ex = s.executions.filter((e) => e.status !== 'skipped')
@@ -86,35 +93,35 @@ export default function Automation() {
       <div className={clsx('mb-4 flex flex-wrap items-center gap-3 rounded-xl border p-3 text-xs', s.settings.integrations.n8nConnected ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200' : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200')}>
         <Plug size={16} />
         <div className="flex-1">
-          {s.settings.integrations.n8nConnected ? <><b>n8n conectado.</b> Execuções disparadas pelo backend.</> : <><b>n8n não conectado.</b> As execuções rodam no motor interno do app, com as mesmas regras; e-mails, Slack e webhooks ficam registrados no histórico sem envio.</>}
+          {s.settings.integrations.n8nConnected ? <><b>n8n conectado.</b> E-mails, Slack e webhooks das automações são enviados pelo seu n8n.</> : <><b>n8n não conectado.</b> As execuções rodam no motor interno do app, com as mesmas regras; e-mails, Slack e webhooks ficam registrados no histórico sem envio.</>}
         </div>
-        <Link to="/settings?tab=integrations" className="font-semibold underline">Como configurar</Link>
+        <Link to="/settings?tab=integrations" className="font-semibold underline">{s.settings.integrations.n8nConnected ? 'Gerenciar' : 'Conectar n8n'}</Link>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         {[
-          { l: 'Total de workflows', v: stats.total, i: WfIcon },
-          { l: 'Ativos', v: stats.active, i: Play, c: 'text-good-ink dark:text-good' },
-          { l: 'Pausados / rascunho', v: stats.paused, i: Pause, c: 'text-amber-600' },
-          { l: 'Execuções', v: stats.runs, i: Activity },
-          { l: 'Bem-sucedidas', v: stats.ok, i: CheckCircle2, c: 'text-good-ink dark:text-good' },
-          { l: 'Com erro', v: stats.err, i: XCircle, c: 'text-bad' },
-          { l: 'Taxa de sucesso', v: percent(stats.rate, 1), i: CheckCircle2 },
-          { l: 'Última execução', v: relTime(stats.last?.startedAt), i: History, sub: stats.last?.workflowName },
+          { l: 'Total de workflows', v: stats.total, i: WfIcon, on: tab === 'workflows' && wfF === 'all', go: () => focus('workflows', () => setWfF('all')) },
+          { l: 'Ativos', v: stats.active, i: Play, c: 'text-good-ink dark:text-good', on: tab === 'workflows' && wfF === 'active', go: () => focus('workflows', () => setWfF('active')) },
+          { l: 'Pausados / rascunho', v: stats.paused, i: Pause, c: 'text-amber-600', on: tab === 'workflows' && wfF === 'paused', go: () => focus('workflows', () => setWfF('paused')) },
+          { l: 'Execuções', v: stats.runs, i: Activity, on: tab === 'history' && statusF === 'all', go: () => focus('history', () => setStatusF('all')) },
+          { l: 'Bem-sucedidas', v: stats.ok, i: CheckCircle2, c: 'text-good-ink dark:text-good', on: tab === 'history' && statusF === 'success', go: () => focus('history', () => setStatusF('success')) },
+          { l: 'Com erro', v: stats.err, i: XCircle, c: 'text-bad', on: tab === 'history' && statusF === 'error', go: () => focus('history', () => setStatusF('error')) },
+          { l: 'Taxa de sucesso', v: percent(stats.rate, 1), i: CheckCircle2, on: false, go: () => focus('history', () => setStatusF('all')) },
+          { l: 'Última execução', v: relTime(stats.last?.startedAt), i: History, sub: stats.last?.workflowName, on: false, go: () => stats.last && setExecView(stats.last) },
         ].map((k) => (
-          <div key={k.l} className="card p-3.5">
+          <button key={k.l} onClick={k.go} aria-pressed={k.on} className={clsx('card p-3.5 text-left transition hover:border-brand-300 dark:hover:border-brand-500/40', k.on && 'border-brand-400 ring-2 ring-brand-400/20 dark:border-brand-500/60')}>
             <div className="flex items-center gap-1.5 text-[11px] muted"><k.i size={12} />{k.l}</div>
             <div className={clsx('mt-1 text-xl font-semibold', k.c)}>{k.v}</div>
             {k.sub && <div className="truncate text-[10px] muted">{k.sub}</div>}
-          </div>
+          </button>
         ))}
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5 scroll-mt-20" ref={listRef}>
         <Tabs value={tab} onChange={setTab} tabs={[{ value: 'workflows', label: 'Workflows', count: s.workflows.length }, { value: 'templates', label: 'Modelos', count: TEMPLATES.length }, { value: 'history', label: 'Histórico de execuções', count: s.executions.length }, { value: 'logs', label: 'Logs', count: s.logs.length }]} />
         {tab === 'workflows' && (
           <Card>
-            <DataTable rows={s.workflows} columns={cols} rowKey={(w) => w.id} search={(w) => `${w.name} ${w.description}`} searchPlaceholder="Pesquisar workflow…" onRowClick={(w) => nav(`/automation/workflows/${w.id}`)} empty={<EmptyState icon={<WfIcon size={20} />} title="Nenhum workflow" description="Crie do zero ou a partir de um modelo." action={<button className="btn-primary" onClick={() => setTab('templates')}>Ver modelos</button>} />} />
+            <DataTable rows={s.workflows.filter((w) => wfF === 'all' || (wfF === 'active' ? w.status === 'active' : w.status !== 'active'))} columns={cols} rowKey={(w) => w.id} search={(w) => `${w.name} ${w.description}`} searchPlaceholder="Pesquisar workflow…" toolbar={<Segmented value={wfF} onChange={setWfF} options={[{ value: 'all', label: 'Todos' }, { value: 'active', label: 'Ativos' }, { value: 'paused', label: 'Pausados / rascunho' }]} />} onRowClick={(w) => nav(`/automation/workflows/${w.id}`)} empty={<EmptyState icon={<WfIcon size={20} />} title="Nenhum workflow" description="Crie do zero ou a partir de um modelo." action={<button className="btn-primary" onClick={() => setTab('templates')}>Ver modelos</button>} />} />
           </Card>
         )}
         {tab === 'templates' && (

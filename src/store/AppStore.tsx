@@ -8,6 +8,7 @@ import { runWorkflow } from '../automation/engine'
 import { addDays } from '../lib/query'
 import { uid } from '../automation/catalog'
 import { authenticate, createAccount, renameAccount } from './auth'
+import { callN8n, dispatchPayload } from '../automation/n8n'
 
 export type Role = 'admin' | 'analyst' | 'viewer' | 'visitor'
 export interface User {
@@ -157,9 +158,8 @@ function seedAutomation(ctxBase: { campaigns: Campaign[]; metrics: DailyMetric[]
   }
   // falhas de integração simuladas de forma determinística, para demonstrar o tratamento de erros
   const failures: [string, number, string][] = [
-    ['high-cac', 4, 'SMTP 421: serviço de e-mail temporariamente indisponível (simulado)'],
-    ['weekly-summary', 0, 'Timeout de 30s ao chamar o webhook do Slack (simulado)'],
-    ['daily-report', 9, 'n8n respondeu 502 Bad Gateway ao receber o disparo (simulado)'],
+    ['high-cac', 4, 'SMTP 421: serviço de e-mail temporariamente indisponível'],
+    ['weekly-summary', 0, 'Timeout de 30s ao chamar o webhook do Slack'],
   ]
   for (const [tpl, nth, msg] of failures) {
     const wf = workflows.find((w) => w.templateId === tpl)
@@ -181,7 +181,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const demo = useMemo(() => generateDemo(), [])
   const dataEndD = useMemo(() => isoDate(dataEndDate()), [])
   const [user, setUser] = useState<User | null>(() => load(LS.user, null))
-  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...load<Partial<Settings>>(LS.settings, {}) }))
+  const [settings, setSettings] = useState<Settings>(() => {
+    const saved = load<Partial<Settings>>(LS.settings, {})
+    return { ...DEFAULT_SETTINGS, ...saved, integrations: { ...DEFAULT_SETTINGS.integrations, ...(saved.integrations ?? {}) } }
+  })
   const [importedRows, setImportedRows] = useState<ImportedRow[]>(() => load(LS.importedRows, []))
   const [importedCampaigns, setImportedCampaigns] = useState<Campaign[]>(() => load(LS.importedCampaigns, []))
   const [imports, setImports] = useState<ImportRecord[]>(() => load(LS.imports, []))
@@ -254,7 +257,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setRunningIds((r) => [...r, wf.id])
       const res = runWorkflow(wf, { campaigns, channels: CHANNELS, metrics, settings, asOf: dataEnd, input }, mode)
       res.execution.idempotencyKey = key
-      await new Promise((r) => setTimeout(r, Math.min(1800, 300 + res.execution.durationMs / 2)))
+      const n8n = settings.integrations
+      if (n8n.n8nUrl && n8n.n8nToken && res.dispatch.length) {
+        // envio real pelo n8n do usuário
+        res.execution.engine = 'n8n'
+        const failures: string[] = []
+        const example = (x: string) => /@(empresa|exemplo)\.com\b|hooks\.exemplo\.com/i.test(x)
+        for (const d of res.dispatch) {
+          const t0 = performance.now()
+          // nunca dispara para os endereços de exemplo dos modelos
+          const target = d.action === 'send_email' ? d.to : d.action === 'webhook' ? d.url : ''
+          const r = example(target) ? { ok: false, error: `destinatário de exemplo (${target}); troque pelo seu na ação do workflow` } : await callN8n({ url: n8n.n8nUrl, token: n8n.n8nToken }, dispatchPayload(d, { workflow: wf.name, executionId: res.execution.id }))
+          const step = res.execution.steps.find((st) => st.nodeId === d.nodeId)
+          if (step) {
+            step.ms += Math.round(performance.now() - t0)
+            if (r.ok) step.output = d.action === 'send_email' ? `E-mail enviado para ${d.to} pelo n8n` : d.action === 'slack' ? `Mensagem publicada em ${d.channel} pelo n8n` : `Webhook enviado para ${d.url} pelo n8n`
+            else {
+              step.status = 'error'
+              step.output = `Falha no n8n: ${r.error}`
+              failures.push(`${step.label}: ${r.error}`)
+            }
+          }
+        }
+        res.execution.durationMs = res.execution.steps.reduce((a, st) => a + st.ms, 0)
+        if (failures.length) {
+          res.execution.status = 'error'
+          res.execution.error = failures.join(' | ')
+          res.logs.push({ id: uid('log'), at: new Date().toISOString(), level: 'error', workflowId: wf.id, message: `${wf.name}: ${failures.join(' | ')}` })
+        }
+      } else {
+        await new Promise((r) => setTimeout(r, Math.min(1800, 300 + res.execution.durationMs / 2)))
+      }
       setRunningIds((r) => r.filter((x) => x !== wf.id))
       setExecutions((e) => [res.execution, ...e])
       if (mode !== 'test') {

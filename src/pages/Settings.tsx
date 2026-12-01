@@ -6,6 +6,7 @@ import { useStore } from '../store/AppStore'
 import type { ScoreMetric, Settings as S } from '../store/settings'
 import { Badge, Card, Field, Modal, PageHeader, Tabs, toast } from '../components/ui'
 import { SCORE_LABELS } from '../lib/score'
+import { N8nConnect } from '../components/N8nConnect'
 import type { Objective } from '../data/types'
 
 type Tab = 'rules' | 'score' | 'integrations' | 'users' | 'data'
@@ -113,7 +114,12 @@ export default function Settings() {
         </Card>
       )}
 
-      {tab === 'integrations' && <Integrations draft={draft} setDraft={setDraft} admin={admin} apiError={errors.api} />}
+      {tab === 'integrations' && (
+        <div className="space-y-5">
+          <N8nConnect />
+          <Integrations draft={draft} setDraft={setDraft} admin={admin} apiError={errors.api} />
+        </div>
+      )}
 
       {tab === 'users' && (
         <Card title={<span className="flex items-center gap-1.5"><Users size={15} /> Usuários e perfis de acesso</span>} subtitle="Controle de acesso baseado em papéis (RBAC), aplicado no frontend e validado no backend em cada endpoint">
@@ -173,7 +179,7 @@ function Integrations({ draft, setDraft, admin, apiError }: { draft: S; setDraft
   }
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title={<span className="flex items-center gap-1.5"><Plug size={15} /> Backend (FastAPI)</span>} subtitle="Opcional. Sem backend, a aplicação roda em modo localstração com dados locais.">
+      <Card title={<span className="flex items-center gap-1.5"><Plug size={15} /> Backend (FastAPI)</span>} subtitle="Opcional. Sem backend, o app usa os dados salvos no navegador.">
         <fieldset disabled={!admin} className="space-y-3">
           <Field label="URL da API" hint="Ex.: http://localhost:8000 — o frontend nunca recebe tokens do n8n ou da OpenAI." error={apiError}>
             <input className="input" placeholder="http://localhost:8000" value={draft.integrations.apiBaseUrl} onChange={(e) => setDraft({ ...draft, integrations: { ...draft.integrations, apiBaseUrl: e.target.value.trim() } })} />

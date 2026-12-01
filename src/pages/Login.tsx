@@ -135,8 +135,8 @@ export default function Login() {
           )}
 
           <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-            {mode === 'signup' && <Input icon={<User size={16} />} label="Nome" value={name} onChange={setName} autoComplete="name" placeholder="Como devemos chamar você" />}
-            {mode !== 'reset' && <Input icon={<Mail size={16} />} label="E-mail" type="email" value={email} onChange={(v) => { setEmail(v); setError(null) }} autoComplete="email" placeholder="voce@empresa.com" />}
+            {mode === 'signup' && <Input icon={<User size={16} />} label="Nome" value={name} onChange={setName} autoComplete="name" />}
+            {mode !== 'reset' && <Input icon={<Mail size={16} />} label="E-mail" type="email" value={email} onChange={(v) => { setEmail(v); setError(null) }} autoComplete="email" />}
             {mode === 'reset' && (
               <>
                 {shownCode && (
@@ -145,7 +145,7 @@ export default function Login() {
                     <p className="mt-1 text-xs opacity-80">Esta versão roda sem servidor de e-mail, então o código aparece aqui. Com o backend, ele chega por e-mail.</p>
                   </div>
                 )}
-                <Input icon={<KeyRound size={16} />} label="Código de 6 dígitos" value={code} onChange={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" />
+                <Input icon={<KeyRound size={16} />} label="Código de 6 dígitos" value={code} onChange={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" />
               </>
             )}
             {mode !== 'forgot' && (
@@ -156,7 +156,7 @@ export default function Login() {
                 </div>
                 <div className="relative">
                   <Lock size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
-                  <input id="pw" className="input h-11 pl-10 pr-11 text-[15px]" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setError(null) }} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder={mode === 'login' ? 'Sua senha' : 'Mínimo de 8 caracteres'} />
+                  <input id="pw" className="input h-11 pl-10 pr-11 text-[15px]" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setError(null) }} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
                   <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-2 top-1.5 rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label={showPw ? 'Ocultar senha' : 'Mostrar senha'}>
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>

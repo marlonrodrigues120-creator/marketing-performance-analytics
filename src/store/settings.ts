@@ -26,6 +26,8 @@ export interface Settings {
   integrations: {
     apiBaseUrl: string // backend FastAPI (opcional)
     n8nConnected: boolean
+    n8nUrl: string // URL de produção do webhook no n8n do usuário
+    n8nToken: string // token compartilhado com o workflow importado
   }
 }
 
@@ -49,5 +51,5 @@ export const DEFAULT_SETTINGS: Settings = {
     'Geração de leads': { cpl: 30, cac: 15, convRate: 15, ctr: 15, roas: 10, roi: 15 },
     Awareness: { ctr: 35, cpl: 25, convRate: 15, roas: 10, roi: 10, cac: 5 },
   },
-  integrations: { apiBaseUrl: '', n8nConnected: false },
+  integrations: { apiBaseUrl: '', n8nConnected: false, n8nUrl: '', n8nToken: '' },
 }

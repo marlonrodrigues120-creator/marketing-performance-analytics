@@ -22,7 +22,14 @@ export interface EngineResult {
   notifications: AppNotification[]
   logs: AutomationLog[]
   tags: { campaignId: string; tag: string }[]
+  /** Envios externos (e-mail, Slack, webhook) que o n8n executa de verdade quando conectado. */
+  dispatch: Dispatch[]
 }
+
+export type Dispatch =
+  | { nodeId: string; action: 'send_email'; to: string; subject: string; body: string }
+  | { nodeId: string; action: 'slack'; channel: string; text: string }
+  | { nodeId: string; action: 'webhook'; url: string; payload: Record<string, unknown> }
 
 type Item = Record<string, unknown> & { campaignId?: string; name: string }
 
@@ -96,6 +103,7 @@ export function runWorkflow(wf: Workflow, ctx: EngineCtx, mode: ExecMode): Engin
   const notifications: AppNotification[] = []
   const logs: AutomationLog[] = []
   const tags: { campaignId: string; tag: string }[] = []
+  const dispatch: Dispatch[] = []
   const outputs: { action: string; content: string }[] = []
   let elapsed = 0
   const rnd = (a: number, b: number) => Math.round(a + Math.random() * (b - a))
@@ -119,7 +127,7 @@ export function runWorkflow(wf: Workflow, ctx: EngineCtx, mode: ExecMode): Engin
     exec.status = 'error'
     exec.error = 'Workflow sem gatilho configurado.'
     exec.finishedAt = now.toISOString()
-    return { execution: exec, notifications, logs, tags }
+    return { execution: exec, notifications, logs, tags, dispatch }
   }
 
   // ---- Gatilho
@@ -261,15 +269,18 @@ export function runWorkflow(wf: Workflow, ctx: EngineCtx, mode: ExecMode): Engin
         break
       }
       case 'send_email': {
-        const body = outputs.find((o) => o.action === 'Relatório')?.content ?? list.join('\n')
-        outputs.push({ action: 'E-mail', content: `Para: ${cfg.to}\nAssunto: ${cfg.subject}\n\n${body}` })
-        out = `E-mail enfileirado para ${cfg.to} (modo demo: não enviado)`
+        const body = outputs.find((o) => o.action === 'Relatório')?.content ?? (list.length ? list.join('\n') : `${triggerMsg}.`)
+        const fullBody = `${wf.name}\n\n${body}\n\nEnviado por Marketing Performance Analytics.`
+        outputs.push({ action: 'E-mail', content: `Para: ${cfg.to}\nAssunto: ${cfg.subject}\n\n${fullBody}` })
+        dispatch.push({ nodeId: node.id, action: 'send_email', to: String(cfg.to), subject: String(cfg.subject), body: fullBody })
+        out = `E-mail preparado para ${cfg.to} (registrado; envio real exige o n8n conectado)`
         break
       }
       case 'slack': {
         const body = outputs.find((o) => o.action.startsWith('Insights'))?.content ?? outputs.find((o) => o.action === 'Relatório')?.content ?? list.join('\n')
         outputs.push({ action: `Slack ${cfg.channel}`, content: body })
-        out = `Mensagem preparada para ${cfg.channel} (modo demo: não publicada)`
+        dispatch.push({ nodeId: node.id, action: 'slack', channel: String(cfg.channel), text: `*${wf.name}*\n${body || triggerMsg}` })
+        out = `Mensagem preparada para ${cfg.channel} (registrada; publicação real exige o n8n conectado)`
         break
       }
       case 'notify': {
@@ -291,8 +302,9 @@ export function runWorkflow(wf: Workflow, ctx: EngineCtx, mode: ExecMode): Engin
       }
       case 'webhook': {
         const payload = { event: wf.templateId ?? 'custom', workflow: wf.name, asOf: ctx.asOf, items: its.slice(0, 10) }
-        outputs.push({ action: 'Webhook', content: `POST ${cfg.url}\nX-MPA-Signature: sha256=<assinado no backend>\n\n${JSON.stringify(payload, null, 2)}` })
-        out = 'Payload preparado (modo demo: assinatura e envio ocorrem no backend)'
+        outputs.push({ action: 'Webhook', content: `POST ${cfg.url}\n\n${JSON.stringify(payload, null, 2)}` })
+        dispatch.push({ nodeId: node.id, action: 'webhook', url: String(cfg.url), payload })
+        out = 'Payload preparado (envio real exige o n8n conectado)'
         break
       }
       case 'ai_insights': {
@@ -325,7 +337,7 @@ export function runWorkflow(wf: Workflow, ctx: EngineCtx, mode: ExecMode): Engin
     items: items.slice(0, 20).map((i) => ({ ...i })),
     outputs,
   }
-  return { execution: exec, notifications, logs, tags }
+  return { execution: exec, notifications, logs, tags, dispatch }
 }
 
 export function validateWorkflow(wf: Workflow): string[] {
