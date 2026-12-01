@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
-import { ArrowLeft, BellRing, Eye, EyeOff, KeyRound, Lock, Mail, User, UserRound } from 'lucide-react'
+import { ArrowLeft, BellRing, FileText, TrendingUp, Eye, EyeOff, KeyRound, Lock, Mail, User, UserRound } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { normEmail, passwordIssues, requestReset, resetPassword, validEmail } from '../store/auth'
 import { callN8n } from '../automation/n8n'
@@ -97,15 +97,21 @@ export default function Login() {
   return (
     <div className="grid min-h-screen bg-white dark:bg-navy-950 lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-navy-900 px-14 py-12 text-white lg:flex lg:flex-col">
-        <div className="flex items-center gap-2.5">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-brand-500/20 blur-[120px]" />
+        <div className="relative flex items-center gap-2.5">
           <Logo />
           <span className="text-[15px] font-semibold tracking-tight">Marketing Performance</span>
         </div>
-        <div className="my-auto max-w-[580px]">
-          <h2 className="text-[2.15rem] font-semibold leading-[1.15] tracking-[-0.025em]">Cada real investido em marketing,<br /> acompanhado até o lucro.</h2>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-400">Campanhas, canais e funil em um só lugar, com alertas no seu e-mail quando algo sai da meta.</p>
-          <ProductPreview />
+        <div className="relative my-auto max-w-[540px]">
+          <h2 className="text-[2.4rem] font-semibold leading-[1.12] tracking-[-0.03em]">Saiba onde cada real do marketing vira resultado.</h2>
+          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-slate-400">Campanhas, canais e funil em um só lugar. Quando algo sai da meta, você fica sabendo antes de perder verba.</p>
+          <ActivityFeed />
         </div>
+        <ul className="relative grid grid-cols-3 gap-6 border-t border-white/10 pt-6 text-[13px] text-slate-400">
+          <li><span className="block font-medium text-white">Todos os canais</span>Google, Meta, LinkedIn e mais</li>
+          <li><span className="block font-medium text-white">Alertas por e-mail</span>CAC, ROAS e metas de leads</li>
+          <li><span className="block font-medium text-white">Simulador</span>Teste cenários de verba</li>
+        </ul>
       </aside>
 
       <main className="flex items-center justify-center px-6 py-10">
@@ -192,62 +198,31 @@ export default function Login() {
   )
 }
 
-function ProductPreview() {
-  // curvas ilustrativas de receita e investimento
-  const rev = [42, 48, 44, 55, 52, 61, 58, 66, 63, 72, 70, 80]
-  const inv = [30, 31, 30, 33, 32, 34, 33, 35, 34, 36, 35, 37]
-  const W = 440
-  const H = 120
-  const pt = (v: number[], i: number) => `${(i / (v.length - 1)) * W},${H - (v[i] / 90) * H}`
-  const line = (v: number[]) => v.map((_, i) => `${i ? 'L' : 'M'}${pt(v, i)}`).join(' ')
-  const channels = [
-    { n: 'Google Ads', r: '3,29x', w: 66, c: '#3b5bfd' },
-    { n: 'Meta Ads', r: '3,30x', w: 66, c: '#eb6834' },
-    { n: 'LinkedIn Ads', r: '4,25x', w: 85, c: '#1baf7a' },
+function ActivityFeed() {
+  const items = [
+    { icon: BellRing, tone: 'bg-red-500/15 text-red-300', title: 'CAC acima do limite', text: 'Google Search chegou a R$ 430. Aviso enviado por e-mail.', time: 'agora' },
+    { icon: TrendingUp, tone: 'bg-emerald-500/15 text-emerald-300', title: 'Meta de leads batida', text: 'LinkedIn Ads passou de 1.200 leads no mês.', time: '2 h' },
+    { icon: FileText, tone: 'bg-brand-500/20 text-brand-200', title: 'Relatório semanal enviado', text: 'Resumo de investimento, receita e ROI para a equipe.', time: 'seg, 8:00' },
   ]
   return (
-    <div className="relative mb-20 mt-10" aria-hidden="true">
-      <div className="rounded-2xl bg-white/[0.05] p-5 ring-1 ring-white/10">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <div className="text-xs text-slate-400">Receita · últimos 30 dias</div>
-            <div className="mt-1 text-2xl font-semibold tabular">R$ 1,21 mi</div>
-          </div>
-          <div className="flex gap-3 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-brand-400" />Receita</span>
-            <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-slate-500" />Investimento</span>
-          </div>
-        </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-28 w-full" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="lg-rev" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6c82fe" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#6c82fe" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${line(rev)} L${W},${H} L0,${H} Z`} fill="url(#lg-rev)" />
-          <path d={line(rev)} fill="none" stroke="#6c82fe" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          <path d={line(inv)} fill="none" stroke="#64748b" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
-          {channels.map((c) => (
-            <div key={c.n} className="flex items-center gap-3 text-sm">
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c.c }} />
-              <span className="w-28 text-slate-300">{c.n}</span>
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${c.w}%`, background: c.c }} /></span>
-              <span className="w-14 text-right tabular text-slate-300">{c.r}</span>
+    <ul className="mt-10 space-y-3" aria-hidden="true">
+      {items.map((it, i) => (
+        <li
+          key={it.title}
+          className="flex items-start gap-3.5 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 backdrop-blur"
+          style={{ marginLeft: i * 28, opacity: 1 - i * 0.18 }}
+        >
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${it.tone}`}><it.icon size={17} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-medium">{it.title}</span>
+              <span className="shrink-0 text-[11px] text-slate-500">{it.time}</span>
             </div>
-          ))}
-        </div>
-      </div>
-      <div className="absolute -bottom-20 right-8 flex max-w-[300px] items-start gap-3 rounded-xl bg-white p-3.5 text-slate-900 shadow-2xl">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-50 text-bad"><BellRing size={15} /></span>
-        <div className="text-xs leading-snug">
-          <div className="font-semibold">CAC acima do limite</div>
-          <div className="mt-0.5 text-slate-500">Google Search chegou a R$ 430. Aviso enviado por e-mail.</div>
-        </div>
-      </div>
-    </div>
+            <p className="mt-0.5 text-[13px] leading-snug text-slate-400">{it.text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }
 
