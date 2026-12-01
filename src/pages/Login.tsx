@@ -107,11 +107,6 @@ export default function Login() {
           <p className="mt-5 max-w-md text-[15px] leading-relaxed text-slate-400">Campanhas, canais e funil em um só lugar. Quando algo sai da meta, você fica sabendo antes de perder verba.</p>
           <ActivityFeed />
         </div>
-        <ul className="relative grid grid-cols-3 gap-6 border-t border-white/10 pt-6 text-[13px] text-slate-400">
-          <li><span className="block font-medium text-white">Todos os canais</span>Google, Meta, LinkedIn e mais</li>
-          <li><span className="block font-medium text-white">Alertas por e-mail</span>CAC, ROAS e metas de leads</li>
-          <li><span className="block font-medium text-white">Simulador</span>Teste cenários de verba</li>
-        </ul>
       </aside>
 
       <main className="flex items-center justify-center px-6 py-10">
